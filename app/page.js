@@ -1,78 +1,110 @@
-export default async function Home(){
+"use client";
+import { useState, useEffect } from 'react';
 
-  const respuesta = await fetch('https://pokeapi.co/api/v2/pokemon');
-  const datos = await respuesta.json();
+export default function Home() {
+  const [pokemonesOriginales, setPokemonesOriginales] = useState([]);
+  const [pokemonesFiltrados, setPokemonesFiltrados] = useState([]);
+  const [colorElegido, setColorElegido] = useState("");
+  const [generoElegido, setGeneroElegido] = useState("");
 
- return (
-   <main className="scroll-smooth">
-<section className="relative h-screen flex flex-col items-center justify-center overflow-hidden">
-  <img src="https://images3.alphacoders.com/596/thumb-1920-59677.jpg" className="absolute inset-0 w-full h-full object-cover z-0" />
+  useEffect(() => {
+    async function cargarTodo() {
 
-  <h1 className="relative z-10 text-8xl md:text-[10rem] font-black text-white leading-none uppercase tracking-tighter [text-shadow:4px_4px_0px_rgba(0,0,0,1),_8px_8px_0px_rgba(0,0,0,0.8)] mb-10 text-center">
-    POKÉMON
-  </h1>
+      const res = await fetch('https://pokeapi.co/api/v2/pokemon?limit=20');
+      const lista = await res.json();
 
-  <a href="#lista" className="relative z-10 bg-white text-black px-12 py-4 rounded-full font-black text-lg hover:bg-yellow-400 transition-all shadow-[4px_4px_0px_rgba(0,0,0,1)]">
-    VER POKÉMONES
-  </a>
-</section>
+      const completos = await Promise.all(
+        lista.results.map(async (p) => {
+          const detRes = await fetch(p.url);
+          const detalle = await detRes.json();
+          
+          //fetch para sacar el color
+          const specRes = await fetch(detalle.species.url);
+          const especie = await specRes.json();
 
-  {/* Segunda seccion */}
-        <section id="lista" className="relative min-h-screen p-20 bg-white">
- <nav className="relative bg-gray-800">
-  <div className="mx-auto max-w-7xl px-2 sm:px-6 lg:px-8">
-    <div className="relative flex h-16 items-center justify-between">
-      <div className="absolute inset-y-0 left-0 flex items-center sm:hidden">
-        <button type="button" command="--toggle" commandfor="mobile-menu" className="relative inline-flex items-center justify-center rounded-md p-2 text-gray-400 hover:bg-white/5 hover:text-white focus:outline-2 focus:-outline-offset-1 focus:outline-indigo-500">
-          <span className="absolute -inset-0.5"></span>
-          <span className="sr-only">Open main menu</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" data-slot="icon" aria-hidden="true" className="size-6 in-aria-expanded:hidden">
-            <path d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" data-slot="icon" aria-hidden="true" className="size-6 not-in-aria-expanded:hidden">
-            <path d="M6 18 18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      </div>
-      <div className="flex flex-1 items-center justify-center sm:items-stretch sm:justify-start">
-        <div className="flex shrink-0 items-center">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Pokebola-pokeball-png-0.png/960px-Pokebola-pokeball-png-0.png" alt="Your Company" className="h-8 w-auto" />
-        </div>
-        <div className="hidden sm:ml-6 sm:block">
-          <div className="flex space-x-4">
-            <a href="#" aria-current="page" className="rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white">Dashboard</a>
-            <a href="#" className="rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-white/5 hover:text-white">Team</a>
-            <a href="#" className="rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-white/5 hover:text-white">Projects</a>
-            <a href="#" className="rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-white/5 hover:text-white">Calendar</a>
+          // fetch para sacar el genero
+          const genero = especie.gender_rate === -1 ? "sin género" : especie.gender_rate > 0 ? "female" : "male";
+
+          return {
+            ...detalle,
+            color: especie.color.name,
+            genero: genero
+          };
+        })
+      );
+      setPokemonesOriginales(completos);
+      setPokemonesFiltrados(completos);
+    }
+    cargarTodo();
+  }, []);
+
+  //logica para el boton
+  const aplicarFiltros = () => {
+    let filtrados = pokemonesOriginales;
+
+    if (colorElegido !== "") {
+      filtrados = filtrados.filter(p => p.color === colorElegido);
+    }
+
+    if (generoElegido !== "") {
+      filtrados = filtrados.filter(p => p.genero === generoElegido);
+    }
+
+    setPokemonesFiltrados(filtrados);
+  };
+
+  return (
+    <main className="scroll-smooth bg-white min-h-screen">
+      <section className="relative h-screen flex flex-col items-center justify-center overflow-hidden">
+        <img src="https://images3.alphacoders.com/596/thumb-1920-59677.jpg" className="absolute inset-0 w-full h-full object-cover z-0 opacity-80" alt="Fondo" />
+        <h1 className="relative z-10 text-8xl font-black text-white uppercase [text-shadow:4px_4px_0px_rgba(0,0,0,1)]">POKÉMON</h1>
+      </section>
+
+      <section id="lista" className="p-10 md:p-20">
+        <div className="max-w-6xl mx-auto mb-10 p-8 bg-slate-100 rounded-[40px] flex flex-wrap gap-6 items-end justify-center shadow-xl border border-slate-200">
+          
+          <div className="flex flex-col gap-2">
+            <label className="text-[10px] font-black text-slate-500 uppercase ml-2">Filtrar por Color</label>
+            <select onChange={(e) => setColorElegido(e.target.value)} className="bg-white border-2 border-slate-200 py-3 px-5 rounded-2xl text-sm font-bold outline-none focus:border-red-500 transition-all w-52">
+              <option value="">Cualquier Color</option>
+              <option value="green">Verde</option>
+              <option value="red">Rojo</option>
+              <option value="blue">Azul</option>
+              <option value="yellow">Amarillo</option>
+              <option value="brown">Café</option>
+              <option value="purple">Morado</option>
+            </select>
           </div>
+
+          <div className="flex flex-col gap-2">
+            <label className="text-[10px] font-black text-slate-500 uppercase ml-2">Filtrar por Sexo</label>
+            <select onChange={(e) => setGeneroElegido(e.target.value)} className="bg-white border-2 border-slate-200 py-3 px-5 rounded-2xl text-sm font-bold outline-none focus:border-red-500 transition-all w-52">
+              <option value="">Ambos Sexos</option>
+              <option value="male">Mach</option>
+              <option value="female">Hembra</option>
+            </select>
+          </div>
+
+          <button onClick={aplicarFiltros}className="bg-red-600 hover:bg-slate-900 text-white px-10 py-3.5 rounded-2xl text-xs font-black shadow-lg transition-all active:scale-95 uppercase tracking-widest">
+            Aplicar Filtros
+          </button>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <el-disclosure id="mobile-menu" hidden className="block sm:hidden">
-    <div className="space-y-1 px-2 pt-2 pb-3">
-      <a href="#" aria-current="page" className="block rounded-md bg-gray-900 px-3 py-2 text-base font-medium text-white">Dashboard</a>
-      <a href="#" className="block rounded-md px-3 py-2 text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Team</a>
-      <a href="#" className="block rounded-md px-3 py-2 text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Projects</a>
-      <a href="#" className="block rounded-md px-3 py-2 text-base font-medium text-gray-300 hover:bg-white/5 hover:text-white">Calendar</a>
-    </div>
-  </el-disclosure>
-</nav>
-
-       <div className="relative z-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
-            {datos.results.map((pokemon, index) => (
-              <div key={pokemon.name} className="bg-slate-50 p-6 rounded-[30px] border border-slate-200 text-center hover:scale-105 hover:shadow-2xl transition-all duration-300">
-                
-                <img src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${index + 1}.png`} alt={pokemon.name} className="mx-auto w-32 h-32 mb-4 drop-shadow-md"/>
-                <p className="text-black font-black capitalize text-xl">{pokemon.name}</p>
-                <span className="text-slate-400 font-mono text-sm block mt-2">
-                  #{String(index + 1).padStart(3, '0')}
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
+          {pokemonesFiltrados.map((pokemon) => (
+            <div key={pokemon.id} className="bg-white p-8 rounded-[40px] border-2 border-slate-100 text-center shadow-md hover:shadow-2xl hover:-translate-y-2 transition-all group">
+              <img src={pokemon.sprites.other['official-artwork'].front_default} className="w-40 h-40 mx-auto drop-shadow-2<xl group-hover:scale-110 transition-transform"/>
+              <h2 className="text-2xl font-black capitalize mt-4 text-slate-800">{pokemon.name}</h2>
+              <div className="flex justify-center gap-3 mt-4">
+                <span className="px-3 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-500 uppercase italic">
+                  {pokemon.color}
+                </span>
+                <span className={`px-3 py-1 rounded-full text-[10px] font-black text-white uppercase ${pokemon.genero === 'female' ? 'bg-pink-500' : 'bg-blue-500'}`}>
+                  {pokemon.genero === 'female' ? 'Hembra' : 'Macho'}
                 </span>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       </section>
     </main>
