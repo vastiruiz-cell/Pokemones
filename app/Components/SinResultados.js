@@ -5,10 +5,7 @@ export default function SinResultados({ alResetear }) {
       <p className="text-slate-500 mb-6">Prueba con otra combinación.</p>
       <button 
         onClick={alResetear} 
-        className="text-red-600 font-black uppercase text-sm underline hover:text-slate-900 transition-colors"
-      >
-        Mostrar todos los Pokémon
-      </button>
+        className="text-red-600 font-black uppercase text-sm underline hover:text-slate-900 transition-colors">Mostrar todos los Pokémon</button>
     </div>
   );
 }
